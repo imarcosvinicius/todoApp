@@ -2,8 +2,8 @@ from pydantic import BaseModel, Field, ConfigDict
 
 
 class TodoRequest(BaseModel):
-    title: str = Field(min_length=3)
-    description: str = Field(min_length=3, max_length=100)
+    title: str = Field(min_length=3, max_length=50)
+    description: str | None = Field(default=None, min_length=3, max_length=150)
     priority: int = Field(gt=0, lt=6)
     complete: bool = False
 

@@ -9,7 +9,7 @@ API RESTful de Gerenciamento de Tarefas desenvolvida em **Python 3.13** com **Fa
 - **Linguagem:** Python >= 3.13
 - **Gerenciador de Pacotes e Ambiente:** [uv](https://github.com/astral-sh/uv)
 - **Framework Web:** FastAPI (com `fastapi[standard]`, incluindo Uvicorn e FastAPI CLI)
-- **ORM & Banco de Dados:** SQLAlchemy >= 2.1.6 com SQLite local
+- **ORM & Banco de Dados:** SQLAlchemy 2.x (`>= 2.1.6`) com `DeclarativeBase`, `Mapped` e SQLite local
 - **Validação e Serialização:** Pydantic V2
 
 ---
@@ -51,18 +51,18 @@ A API possui um CRUD completo para gerenciamento de tarefas:
 
 | Método | Rota | Descrição | Status Code |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/` | Lista todas as tarefas | `200 OK` |
-| `GET` | `/todo/{todo_id}` | Busca uma tarefa específica por ID | `200 OK` / `404 Not Found` |
-| `POST` | `/todo` | Cadastra uma nova tarefa com validações | `201 Created` |
-| `PUT` | `/todo/{todo_id}` | Atualiza todos os dados de uma tarefa existente | `204 No Content` / `404 Not Found` |
-| `DELETE` | `/todo/{todo_id}` | Exclui uma tarefa existente | `204 No Content` / `404 Not Found` |
+| `GET` | `/todos` | Lista todas as tarefas | `200 OK` |
+| `GET` | `/todos/{todo_id}` | Busca uma tarefa específica por ID | `200 OK` / `404 Not Found` |
+| `POST` | `/todos` | Cadastra uma nova tarefa e retorna o registro criado | `201 Created` |
+| `PUT` | `/todos/{todo_id}` | Atualiza todos os dados de uma tarefa existente | `204 No Content` / `404 Not Found` |
+| `DELETE` | `/todos/{todo_id}` | Exclui uma tarefa existente | `204 No Content` / `404 Not Found` |
 
-### Regras de Validação (`TodoRequest`):
-- `title`: Obrigatório, mínimo de 3 caracteres.
-- `description`: Obrigatório, entre 3 e 100 caracteres.
+### Regras de Validação (`TodoRequest` e Parâmetros):
+- `title`: Obrigatório, entre 3 e 50 caracteres (`min_length=3, max_length=50`).
+- `description`: Opcional (`str | None`, padrão `None`); quando informado, entre 3 e 150 caracteres (`min_length=3, max_length=150`).
 - `priority`: Obrigatório, número inteiro entre 1 e 5 (`gt=0, lt=6`).
 - `complete`: Booleano (padrão: `false`).
-- `todo_id`: Parâmetro de rota validado com `Path(gt=0)`.
+- `todo_id`: Parâmetro de rota validado via `Annotated[int, Path(gt=0)]`.
 
 ---
 
@@ -70,11 +70,11 @@ A API possui um CRUD completo para gerenciamento de tarefas:
 
 ```text
 src/todoapp/
-├── database.py   # Configuração do SQLite, Engine e fábrica de sessões (SessionLocal)
-├── depends.py    # Injeção de dependência get_db com ciclo de vida (yield/close) e db_dep
-├── models.py     # Modelo ORM Todo mapeado para a tabela 'todos'
-├── schema.py     # Schemas Pydantic V2 (TodoRequest e TodoResponse com from_attributes)
-└── main.py       # Instância principal do FastAPI e definição das rotas do CRUD
+├── database.py   # Configuração do SQLite (caminho via pathlib), Engine, SessionLocal e Base(DeclarativeBase)
+├── depends.py    # Injeção de dependência get_db (Iterator[Session]) com yield/close e db_dep anotado
+├── models.py     # Modelo ORM Todo (SQLAlchemy 2.x com Mapped e mapped_column) mapeado para 'todos'
+├── schema.py     # Schemas Pydantic V2 (TodoRequest e TodoResponse com ConfigDict(from_attributes=True))
+└── main.py       # Instância FastAPI com lifespan (criação de tabelas), queries select() e rotas REST em /todos
 ```
 
 ---
